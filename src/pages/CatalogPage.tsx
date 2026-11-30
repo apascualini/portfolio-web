@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { apiFetch } from '../api/client';
 import { useCart } from '../context/CartContext';
 import type { Category, PagedResult, Product } from '../types/store';
 import { formatARS } from '../utils/formatters';
 import { getOptimizedImageUrl } from '../utils/cloudinary';
+import { useCustomerAuth } from '../context/CustomerAuthContext';
 
 export function CatalogPage() {
   const navigate = useNavigate();
   const { items, addToCart, updateQuantity, removeFromCart, totalItems, subtotal } = useCart();
+  const { customer, logout } = useCustomerAuth();
 
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -76,17 +78,48 @@ export function CatalogPage() {
             <h1 className="text-xl font-bold tracking-tight text-slate-900">Mi Tienda</h1>
           </div>
 
-          <button
-            onClick={() => setIsCartOpen(true)}
-            className="relative inline-flex items-center gap-2.5 bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium px-4 py-2.5 rounded-xl transition cursor-pointer shadow-sm"
-          >
-            <span>🛒 Carrito</span>
-            <span className="bg-indigo-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">
-              {totalItems}
-            </span>
-            <span className="hidden sm:inline text-slate-300">|</span>
-            <span className="hidden sm:inline font-semibold">{formatARS(subtotal)}</span>
-          </button>
+          <div className="flex items-center gap-3">
+            {/* Estado de sesión del comprador */}
+            {customer ? (
+              <div className="flex items-center gap-2 text-sm">
+                <Link
+                  to="/mis-pedidos"
+                  title="Ver mis compras"
+                  className="text-slate-700 hover:text-indigo-600 px-2.5 py-1.5 rounded-lg hover:bg-indigo-50 transition"
+                >
+                  <span className="hidden sm:inline">Hola, </span>
+                  <strong className="font-semibold">{customer.fullName.split(' ')[0]}</strong>
+                  <span className="ml-1.5 text-xs text-indigo-600 font-medium">(Mis compras)</span>
+                </Link>
+                <button
+                  onClick={logout}
+                  className="text-xs font-medium text-slate-500 hover:text-rose-600 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:border-rose-200 transition cursor-pointer"
+                >
+                  Salir
+                </button>
+              </div>
+            ) : (
+              <Link
+                to="/login"
+                className="text-sm font-medium text-slate-700 hover:text-indigo-600 px-3 py-2 rounded-xl border border-slate-200 hover:border-indigo-200 transition"
+              >
+                Ingresar
+              </Link>
+            )}
+
+            {/* Botón del Carrito */}
+            <button
+              onClick={() => setIsCartOpen(true)}
+              className="relative inline-flex items-center gap-2.5 bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium px-4 py-2.5 rounded-xl transition cursor-pointer shadow-sm"
+            >
+              <span>🛒 Carrito</span>
+              <span className="bg-indigo-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">
+                {totalItems}
+              </span>
+              <span className="hidden sm:inline text-slate-300">|</span>
+              <span className="hidden sm:inline font-semibold">{formatARS(subtotal)}</span>
+            </button>
+          </div>
         </div>
       </header>
 

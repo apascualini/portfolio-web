@@ -9,6 +9,7 @@ import { CheckoutPage } from './pages/CheckoutPage';
 import { CheckoutResult } from './pages/CheckoutResult';
 import { AdminLoginPage } from './pages/AdminLoginPage';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
+import { MyOrdersPage } from './pages/MyOrdersPage';
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
 
@@ -33,6 +34,7 @@ export function App() {
               <Route path="/checkout/failure" element={<CheckoutResult outcome="failure" />} />
               <Route path="/admin/login" element={<AdminLoginPage />} />
               <Route path="/admin" element={<AdminDashboardPage />} />
+              <Route path="/mis-pedidos" element={<MyOrdersPage />} />
             </Routes>
           </BrowserRouter>
         </CartProvider>
