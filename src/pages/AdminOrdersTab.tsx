@@ -169,8 +169,10 @@ export function AdminOrdersTab() {
                       onClick={() => openDetail(o.id)}
                       className="px-3 py-1.5 text-xs font-medium bg-white border border-slate-300 hover:bg-slate-50 rounded-lg cursor-pointer"
                     >
-                      Ver Etiqueta
+                      Ver Etiqueta / Detalle
                     </button>
+                    {  o.status  }
+                    {  o.status === 'Approved' }
                     {o.status === 'Approved' && (
                       <button
                         onClick={() => changeStatus(o.id, 'Shipped')}
