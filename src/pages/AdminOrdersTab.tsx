@@ -20,6 +20,41 @@ export function AdminOrdersTab() {
   const [selectedOrder, setSelectedOrder] = useState<OrderDetail | null>(null);
   const [loading, setLoading] = useState(false);
 
+  const [generatingLabelId, setGeneratingLabelId] = useState<number | null>(null);
+
+  const handleGenerateZipnovaLabel = async (orderId: number) => {
+    setGeneratingLabelId(orderId);
+    try {
+      const data = await apiFetch<{
+        shipmentId?: string;
+        trackingNumber?: string;
+        labelBase64?: string;
+        labelUrl?: string;
+      }>(`/api/shipping/create-label/${orderId}`, {
+        method: 'POST',
+      });
+
+      if (data.labelBase64) {
+        const byteCharacters = atob(data.labelBase64);
+        const byteNumbers = new Array(byteCharacters.length);
+        for (let i = 0; i < byteCharacters.length; i++) {
+          byteNumbers[i] = byteCharacters.charCodeAt(i);
+        }
+        const blob = new Blob([new Uint8Array(byteNumbers)], { type: 'application/pdf' });
+        const blobUrl = URL.createObjectURL(blob);
+        window.open(blobUrl, '_blank', 'noopener,noreferrer');
+      } else if (data.labelUrl) {
+        window.open(data.labelUrl, '_blank', 'noopener,noreferrer');
+      }
+
+      loadOrders();
+    } catch (err: any) {
+      alert(err.message || 'No se pudo generar la etiqueta de Zipnova.');
+    } finally {
+      setGeneratingLabelId(null);
+    }
+  };
+
   const loadOrders = () => {
     setLoading(true);
     const params = new URLSearchParams({ page: '1', pageSize: '50' });
@@ -142,6 +177,15 @@ export function AdminOrdersTab() {
                         className="px-3 py-1.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg cursor-pointer"
                       >
                         Despachar
+                      </button>
+                    )}
+                    {o.status === 'Approved' && (
+                      <button
+                        disabled={generatingLabelId === o.id}
+                        onClick={() => handleGenerateZipnovaLabel(o.id)}
+                        className="px-3 py-1.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white rounded-lg cursor-pointer"
+                      >
+                        {generatingLabelId === o.id ? 'Generando...' : '🏷️ Etiqueta Zipnova'}
                       </button>
                     )}
                   </td>
