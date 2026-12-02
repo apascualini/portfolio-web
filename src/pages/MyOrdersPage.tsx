@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { apiFetch } from '../api/client';
+import { api, apiFetch } from '../api/client';
 import { useCustomerAuth } from '../context/CustomerAuthContext';
-import type { OrderDetail } from '../types/store';
+import type { CheckoutResponse, OrderDetail } from '../types/store';
 import { formatARS } from '../utils/formatters';
 
 const STATUS_LABELS: Record<string, { label: string; style: string }> = {
@@ -22,6 +22,37 @@ export function MyOrdersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const [payingOrderId, setPayingOrderId] = useState<number | null>(null);
+  const [deletingOrderId, setDeletingOrderId] = useState<number | null>(null);
+
+  const handleRetryPayment = async (order: OrderDetail) => {
+    setError(null);
+    setPayingOrderId(order.id);
+    try {
+        sessionStorage.setItem('last_checkout_email', order.customerEmail);
+        const { data } = await api.post<CheckoutResponse>(`/api/checkout/retry/${order.id}`);
+        window.location.href = data.checkoutUrl;
+    } catch (err: any) {
+        setError(err.message || 'No se pudo iniciar el pago.');
+        setPayingOrderId(null);
+    }
+  };
+
+  const handleDeletePending = async (orderId: number) => {
+    if (!confirm(`¿Seguro que querés eliminar el pedido pendiente #${orderId}?`)) return;
+    setError(null);
+    setDeletingOrderId(orderId);
+    try {
+      await api.delete(`/api/orders/my-orders/${orderId}`);
+      setOrders((prev) => prev.filter((o) => o.id !== orderId));
+    } catch (err: any) {
+      setError(err.message || 'No se pudo eliminar el pedido.');
+    } finally {
+      setDeletingOrderId(null);
+    }
+  };
+
+  
   useEffect(() => {
     if (!authLoading && !customer) {
       navigate('/login?redirect=/mis-pedidos', { replace: true });
@@ -140,6 +171,27 @@ export function MyOrdersPage() {
                         </span>
                       </div>
                     </div>
+                    {order.status === 'Pending' && (
+                    <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-end gap-3">
+                        <button
+                        type="button"
+                        disabled={deletingOrderId === order.id || payingOrderId === order.id}
+                        onClick={() => handleDeletePending(order.id)}
+                        className="px-4 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 border border-rose-200 rounded-xl disabled:opacity-50 transition cursor-pointer"
+                        >
+                        {deletingOrderId === order.id ? 'Eliminando...' : 'Eliminar pedido'}
+                        </button>
+
+                        <button
+                        type="button"
+                        disabled={payingOrderId === order.id || deletingOrderId === order.id}
+                        onClick={() => handleRetryPayment(order)}
+                        className="px-5 py-2 text-xs font-bold bg-[#009ee3] hover:bg-[#008ed0] text-white rounded-xl shadow-xs disabled:opacity-50 transition cursor-pointer"
+                        >
+                        {payingOrderId === order.id ? 'Redirigiendo...' : '💳 Pagar ahora con Mercado Pago'}
+                        </button>
+                    </div>
+                    )}
                   </div>
                 </article>
               );
