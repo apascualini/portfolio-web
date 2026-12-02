@@ -68,10 +68,11 @@ export function CheckoutPage() {
     }
   }, [customer, authLoading, navigate, setValue]);
 
-  // Cotizar envío con Axios al ingresar 4 dígitos en Código Postal
+  const watchedCity = watch('city');
+
   useEffect(() => {
     const digits = (watchedPostalCode || '').replace(/\D/g, '');
-    if (digits.length !== 4 || items.length === 0) {
+    if (digits.length !== 4 || !watchedCity || watchedCity.trim().length < 2 || items.length === 0) {
       setShippingOptions([]);
       setSelectedShipping(null);
       return;
@@ -82,18 +83,20 @@ export function CheckoutPage() {
       api
         .post<ShippingOption[]>('/api/shipping/quote', {
           postalCode: digits,
+          city: watchedCity.trim(),
+          province: watchedProvince,
           items: items.map((i) => ({ productId: i.product.id, quantity: i.quantity })),
         })
         .then((res) => {
           setShippingOptions(res.data);
-          setSelectedShipping(res.data[0] ?? null);
+          setSelectedShipping(res.data[0] || null);
         })
         .catch(() => {})
         .finally(() => setQuotingShipping(false));
     }, 450);
 
     return () => clearTimeout(timer);
-  }, [watchedPostalCode, items]);
+  }, [watchedPostalCode, watchedCity, watchedProvince, items]);
 
   const shippingCost = selectedShipping?.price ?? 0;
 
