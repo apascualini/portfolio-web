@@ -171,25 +171,6 @@ export function AdminOrdersTab() {
                     >
                       Ver Etiqueta / Detalle
                     </button>
-                    {  o.status  }
-                    {  o.status === 'Approved' }
-                    {o.status === 'Approved' && (
-                      <button
-                        onClick={() => changeStatus(o.id, 'Shipped')}
-                        className="px-3 py-1.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg cursor-pointer"
-                      >
-                        Despachar
-                      </button>
-                    )}
-                    {o.status === 'Approved' && (
-                      <button
-                        disabled={generatingLabelId === o.id}
-                        onClick={() => handleGenerateZipnovaLabel(o.id)}
-                        className="px-3 py-1.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white rounded-lg cursor-pointer"
-                      >
-                        {generatingLabelId === o.id ? 'Generando...' : '🏷️ Etiqueta Zipnova'}
-                      </button>
-                    )}
                   </td>
                 </tr>
               ))}
@@ -295,6 +276,27 @@ export function AdminOrdersTab() {
               >
                 Cancelar (devuelve stock)
               </button>
+
+              <span>{selectedOrder.status}</span>
+              <span>{selectedOrder.status === 'Approved'}</span>
+              
+              {selectedOrder.status === 'Approved' && (
+                <button
+                  onClick={() => changeStatus(selectedOrder.id, 'Shipped')}
+                  className="px-3 py-1.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg cursor-pointer"
+                >
+                  Despachar
+                </button>
+              )}
+              {selectedOrder.status === 'Approved' && (
+                <button
+                  disabled={generatingLabelId === selectedOrder.id}
+                  onClick={() => handleGenerateZipnovaLabel(selectedOrder.id)}
+                  className="px-3 py-1.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white rounded-lg cursor-pointer"
+                >
+                  {generatingLabelId === selectedOrder.id ? 'Generando...' : '🏷️ Etiqueta Zipnova'}
+                </button>
+              )}
             </div>
           </div>
         </div>
