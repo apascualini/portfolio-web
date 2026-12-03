@@ -21,6 +21,14 @@ export function AdminOrdersTab() {
   const [loading, setLoading] = useState(false);
   const [generatingLabelId, setGeneratingLabelId] = useState<number | null>(null);
 
+const [displayOrder, setDisplayOrder] = useState<OrderDetail | null>(null);
+
+useEffect(() => {
+  if (selectedOrder) {
+    setDisplayOrder(selectedOrder);
+  }
+}, [selectedOrder]);
+
   const loadOrders = () => {
     setLoading(true);
     const params = new URLSearchParams({ page: '1', pageSize: '50' });
@@ -198,31 +206,37 @@ export function AdminOrdersTab() {
           </table>
         )}
       </div>
-
-      {/* Modal de Etiqueta y Detalle */}
-      {selectedOrder && (
-        <div
-          onClick={() => setSelectedOrder(null)}
-          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
-        >
+      {/* Modal de Etiqueta y Detalle con Transición Suave */}
+      <div
+        onClick={() => setSelectedOrder(null)}
+        aria-hidden={!selectedOrder}
+        className={`fixed inset-0 z-50 flex items-center justify-center p-4 transition-opacity duration-200 ease-out ${
+          selectedOrder
+            ? 'opacity-100 pointer-events-auto bg-slate-900/50 backdrop-blur-xs'
+            : 'opacity-0 pointer-events-none bg-slate-900/0'
+        }`}
+      >
+        {displayOrder && (
           <div
             onClick={(e) => e.stopPropagation()}
-            className="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-lg w-full p-6 space-y-4"
+            className={`bg-white rounded-2xl border border-slate-200 shadow-xl max-w-lg w-full p-6 space-y-4 transform transition-all duration-200 ease-out ${
+              selectedOrder ? 'scale-100 translate-y-0 opacity-100' : 'scale-95 translate-y-2 opacity-0'
+            }`}
           >
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2.5">
-                <h3 className="text-lg font-bold text-slate-900">Pedido #{selectedOrder.id}</h3>
+                <h3 className="text-lg font-bold text-slate-900">Pedido #{displayOrder.id}</h3>
                 <span
                   className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${
-                    STATUS_BADGES[selectedOrder.status] || 'bg-slate-100'
+                    STATUS_BADGES[displayOrder.status] || 'bg-slate-100'
                   }`}
                 >
-                  {selectedOrder.status}
+                  {displayOrder.status}
                 </span>
               </div>
               <button
                 onClick={() => setSelectedOrder(null)}
-                className="w-8 h-8 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer"
+                className="w-8 h-8 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer transition-colors"
               >
                 ✕
               </button>
@@ -231,21 +245,21 @@ export function AdminOrdersTab() {
             <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 text-sm space-y-1.5">
               <p>
                 <span className="font-semibold text-slate-700">Destinatario:</span>{' '}
-                {selectedOrder.customerFullName}
+                {displayOrder.customerFullName}
               </p>
               <p>
                 <span className="font-semibold text-slate-700">DNI / CUIT:</span>{' '}
-                {selectedOrder.dniOrCuit} ({selectedOrder.taxCondition})
+                {displayOrder.dniOrCuit} ({displayOrder.taxCondition})
               </p>
               <p>
                 <span className="font-semibold text-slate-700">Contacto:</span>{' '}
-                {selectedOrder.customerPhone} — {selectedOrder.customerEmail}
+                {displayOrder.customerPhone} — {displayOrder.customerEmail}
               </p>
               <p>
                 <span className="font-semibold text-slate-700">Domicilio:</span>{' '}
-                {selectedOrder.street} {selectedOrder.streetNumber}{' '}
-                {selectedOrder.floorApartment && `(${selectedOrder.floorApartment})`}, CP{' '}
-                {selectedOrder.postalCode}, {selectedOrder.city}, {selectedOrder.province}
+                {displayOrder.street} {displayOrder.streetNumber}{' '}
+                {displayOrder.floorApartment && `(${displayOrder.floorApartment})`}, CP{' '}
+                {displayOrder.postalCode}, {displayOrder.city}, {displayOrder.province}
               </p>
             </div>
 
@@ -254,7 +268,7 @@ export function AdminOrdersTab() {
                 Productos a empaquetar
               </h4>
               <ul className="divide-y divide-slate-100 text-sm border border-slate-200 rounded-xl px-3">
-                {selectedOrder.items.map((item) => (
+                {displayOrder.items.map((item) => (
                   <li key={item.productId} className="py-2 flex justify-between">
                     <span>
                       <strong>{item.quantity}x</strong> {item.productName}
@@ -264,49 +278,49 @@ export function AdminOrdersTab() {
                 ))}
               </ul>
               <div className="flex justify-between text-sm mt-3 px-1">
-                <span className="text-slate-500">Envío: {formatARS(selectedOrder.shippingCost)}</span>
+                <span className="text-slate-500">Envío: {formatARS(displayOrder.shippingCost)}</span>
                 <span className="font-bold text-slate-900">
-                  Total: {formatARS(selectedOrder.totalAmount)}
+                  Total: {formatARS(displayOrder.totalAmount)}
                 </span>
               </div>
             </div>
 
             <div className="pt-3 border-t border-slate-100 flex flex-wrap gap-2">
               <button
-                disabled={generatingLabelId === selectedOrder.id}
-                onClick={() => handleGenerateZipnovaLabel(selectedOrder.id)}
-                className="px-3 py-2 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white rounded-xl cursor-pointer"
+                disabled={generatingLabelId === displayOrder.id}
+                onClick={() => handleGenerateZipnovaLabel(displayOrder.id)}
+                className="px-3 py-2 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white rounded-xl cursor-pointer transition-colors"
               >
-                {generatingLabelId === selectedOrder.id ? 'Generando PDF...' : '🏷️ Etiqueta Zipnova'}
+                {generatingLabelId === displayOrder.id ? 'Generando PDF...' : '🏷️ Etiqueta Zipnova'}
               </button>
               <button
-                onClick={() => changeStatus(selectedOrder.id, 'Preparing')}
-                className="px-3 py-2 text-xs font-semibold bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-xl cursor-pointer"
+                onClick={() => changeStatus(displayOrder.id, 'Preparing')}
+                className="px-3 py-2 text-xs font-semibold bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-xl cursor-pointer transition-colors"
               >
                 En preparación
               </button>
               <button
-                onClick={() => changeStatus(selectedOrder.id, 'Shipped')}
-                className="px-3 py-2 text-xs font-semibold bg-sky-600 hover:bg-sky-700 text-white rounded-xl cursor-pointer"
+                onClick={() => changeStatus(displayOrder.id, 'Shipped')}
+                className="px-3 py-2 text-xs font-semibold bg-sky-600 hover:bg-sky-700 text-white rounded-xl cursor-pointer transition-colors"
               >
                 Despachado
               </button>
               <button
-                onClick={() => changeStatus(selectedOrder.id, 'Delivered')}
-                className="px-3 py-2 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl cursor-pointer"
+                onClick={() => changeStatus(displayOrder.id, 'Delivered')}
+                className="px-3 py-2 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl cursor-pointer transition-colors"
               >
                 Entregado
               </button>
               <button
-                onClick={() => changeStatus(selectedOrder.id, 'Cancelled')}
-                className="px-3 py-2 text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-xl ml-auto cursor-pointer"
+                onClick={() => changeStatus(displayOrder.id, 'Cancelled')}
+                className="px-3 py-2 text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-xl ml-auto cursor-pointer transition-colors"
               >
                 Cancelar
               </button>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

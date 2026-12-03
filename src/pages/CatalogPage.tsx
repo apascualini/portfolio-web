@@ -291,106 +291,112 @@ export function CatalogPage() {
         )}
       </div>
 
-      {/* Drawer Lateral del Carrito */}
-      {isCartOpen && (
-        <div
-          onClick={() => setIsCartOpen(false)}
-          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex justify-end transition-opacity"
+      {/* Drawer Lateral del Carrito con Transición Suave */}
+      <div
+        onClick={() => setIsCartOpen(false)}
+        aria-hidden={!isCartOpen}
+        className={`fixed inset-0 z-50 flex justify-end transition-opacity duration-300 ease-out ${
+          isCartOpen
+            ? 'opacity-100 pointer-events-auto bg-slate-900/50 backdrop-blur-xs'
+            : 'opacity-0 pointer-events-none bg-slate-900/0'
+        }`}
+      >
+        <aside
+          onClick={(e) => e.stopPropagation()}
+          className={`w-full max-w-md bg-white h-full shadow-2xl flex flex-col justify-between transform transition-transform duration-300 ease-out ${
+            isCartOpen ? 'translate-x-0' : 'translate-x-full'
+          }`}
         >
-          <aside
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md bg-white h-full shadow-2xl flex flex-col justify-between"
-          >
-            {/* Header Drawer */}
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-              <h2 className="text-lg font-bold text-slate-900">Tu Carrito ({totalItems})</h2>
-              <button
-                onClick={() => setIsCartOpen(false)}
-                className="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center cursor-pointer"
-              >
-                ✕
-              </button>
-            </div>
+          {/* Header Drawer */}
+          <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+            <h2 className="text-lg font-bold text-slate-900">Tu Carrito ({totalItems})</h2>
+            <button
+              onClick={() => setIsCartOpen(false)}
+              className="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center cursor-pointer transition-colors"
+            >
+              ✕
+            </button>
+          </div>
 
-            {/* Lista de Ítems */}
-            <div className="flex-1 overflow-y-auto px-6 py-4">
-              {items.length === 0 ? (
-                <div className="text-center py-16">
-                  <p className="text-slate-500">Tu carrito está vacío.</p>
-                </div>
-              ) : (
-                <ul className="divide-y divide-slate-100">
-                  {items.map(({ product, quantity }) => (
-                    <li key={product.id} className="py-4 flex gap-4">
-                      <img
-                        src={getOptimizedImageUrl(product.imageUrl, 160, 160)}
-                        alt={product.name}
-                        className="w-16 h-16 rounded-lg border border-slate-200 object-contain bg-white shrink-0"
-                      />
-                      <div className="flex-1 min-w-0">
-                        <h4 className="text-sm font-semibold text-slate-900 truncate">
-                          {product.name}
-                        </h4>
-                        <p className="text-xs text-slate-500 mt-0.5">
-                          {formatARS(product.price)} c/u
-                        </p>
+          {/* Lista de Ítems */}
+          <div className="flex-1 overflow-y-auto px-6 py-4">
+            {items.length === 0 ? (
+              <div className="text-center py-16">
+                <p className="text-slate-500">Tu carrito está vacío.</p>
+              </div>
+            ) : (
+              <ul className="divide-y divide-slate-100">
+                {items.map(({ product, quantity }) => (
+                  <li key={product.id} className="py-4 flex gap-4">
+                    <img
+                      src={getOptimizedImageUrl(product.imageUrl, 160, 160)}
+                      alt={product.name}
+                      className="w-16 h-16 rounded-lg border border-slate-200 object-contain bg-white shrink-0"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <h4 className="text-sm font-semibold text-slate-900 truncate">
+                        {product.name}
+                      </h4>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        {formatARS(product.price)} c/u
+                      </p>
 
-                        <div className="flex items-center justify-between mt-3">
-                          <div className="inline-flex items-center border border-slate-200 rounded-lg">
-                            <button
-                              onClick={() => updateQuantity(product.id, quantity - 1)}
-                              className="px-2.5 py-1 text-slate-600 hover:bg-slate-100 rounded-l-lg cursor-pointer"
-                            >
-                              -
-                            </button>
-                            <span className="px-3 text-sm font-medium">{quantity}</span>
-                            <button
-                              disabled={quantity >= product.stock}
-                              onClick={() => updateQuantity(product.id, quantity + 1)}
-                              className="px-2.5 py-1 text-slate-600 hover:bg-slate-100 rounded-r-lg disabled:opacity-40 cursor-pointer"
-                            >
-                              +
-                            </button>
-                          </div>
-
+                      <div className="flex items-center justify-between mt-3">
+                        <div className="inline-flex items-center border border-slate-200 rounded-lg">
                           <button
-                            onClick={() => removeFromCart(product.id)}
-                            className="text-xs font-medium text-rose-600 hover:text-rose-700 cursor-pointer"
+                            onClick={() => updateQuantity(product.id, quantity - 1)}
+                            className="px-2.5 py-1 text-slate-600 hover:bg-slate-100 rounded-l-lg cursor-pointer"
                           >
-                            Eliminar
+                            -
+                          </button>
+                          <span className="px-3 text-sm font-medium">{quantity}</span>
+                          <button
+                            disabled={quantity >= product.stock}
+                            onClick={() => updateQuantity(product.id, quantity + 1)}
+                            className="px-2.5 py-1 text-slate-600 hover:bg-slate-100 rounded-r-lg disabled:opacity-40 cursor-pointer"
+                          >
+                            +
                           </button>
                         </div>
-                      </div>
-                      <div className="text-sm font-bold text-slate-900">
-                        {formatARS(product.price * quantity)}
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
 
-            {/* Footer Drawer */}
-            {items.length > 0 && (
-              <div className="p-6 border-t border-slate-200 bg-slate-50">
-                <div className="flex items-center justify-between text-base mb-4">
-                  <span className="text-slate-600 font-medium">Subtotal</span>
-                  <span className="text-xl font-bold text-slate-900">{formatARS(subtotal)}</span>
-                </div>
-                <button
-                  onClick={() => {
-                    setIsCartOpen(false);
-                    navigate('/checkout');
-                  }}
-                  className="w-full py-3.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-sm transition cursor-pointer"
-                >
-                  Iniciar Compra
-                </button>
-              </div>
+                        <button
+                          onClick={() => removeFromCart(product.id)}
+                          className="text-xs font-medium text-rose-600 hover:text-rose-700 cursor-pointer"
+                        >
+                          Eliminar
+                        </button>
+                      </div>
+                    </div>
+                    <div className="text-sm font-bold text-slate-900">
+                      {formatARS(product.price * quantity)}
+                    </div>
+                  </li>
+                ))}
+              </ul>
             )}
-          </aside>
-        </div>
-      )}
+          </div>
+
+          {/* Footer Drawer */}
+          {items.length > 0 && (
+            <div className="p-6 border-t border-slate-200 bg-slate-50">
+              <div className="flex items-center justify-between text-base mb-4">
+                <span className="text-slate-600 font-medium">Subtotal</span>
+                <span className="text-xl font-bold text-slate-900">{formatARS(subtotal)}</span>
+              </div>
+              <button
+                onClick={() => {
+                  setIsCartOpen(false);
+                  navigate('/checkout');
+                }}
+                className="w-full py-3.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-sm transition cursor-pointer"
+              >
+                Iniciar Compra
+              </button>
+            </div>
+          )}
+        </aside>
+      </div>
+
     </div>
   );
 }
