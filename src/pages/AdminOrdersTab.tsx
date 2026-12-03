@@ -19,41 +19,7 @@ export function AdminOrdersTab() {
   const [search, setSearch] = useState('');
   const [selectedOrder, setSelectedOrder] = useState<OrderDetail | null>(null);
   const [loading, setLoading] = useState(false);
-
   const [generatingLabelId, setGeneratingLabelId] = useState<number | null>(null);
-
-  const handleGenerateZipnovaLabel = async (orderId: number) => {
-    setGeneratingLabelId(orderId);
-    try {
-      const data = await apiFetch<{
-        shipmentId?: string;
-        trackingNumber?: string;
-        labelBase64?: string;
-        labelUrl?: string;
-      }>(`/api/shipping/create-label/${orderId}`, {
-        method: 'POST',
-      });
-
-      if (data.labelBase64) {
-        const byteCharacters = atob(data.labelBase64);
-        const byteNumbers = new Array(byteCharacters.length);
-        for (let i = 0; i < byteCharacters.length; i++) {
-          byteNumbers[i] = byteCharacters.charCodeAt(i);
-        }
-        const blob = new Blob([new Uint8Array(byteNumbers)], { type: 'application/pdf' });
-        const blobUrl = URL.createObjectURL(blob);
-        window.open(blobUrl, '_blank', 'noopener,noreferrer');
-      } else if (data.labelUrl) {
-        window.open(data.labelUrl, '_blank', 'noopener,noreferrer');
-      }
-
-      loadOrders();
-    } catch (err: any) {
-      alert(err.message || 'No se pudo generar la etiqueta de Zipnova.');
-    } finally {
-      setGeneratingLabelId(null);
-    }
-  };
 
   const loadOrders = () => {
     setLoading(true);
@@ -84,6 +50,42 @@ export function AdminOrdersTab() {
     loadOrders();
     if (selectedOrder?.id === id) {
       setSelectedOrder({ ...selectedOrder, status: newStatus });
+    }
+  };
+
+  const handleGenerateZipnovaLabel = async (orderId: number) => {
+    setGeneratingLabelId(orderId);
+    try {
+      const data = await apiFetch<{
+        shipmentId?: string;
+        trackingNumber?: string;
+        labelBase64?: string;
+        labelUrl?: string;
+      }>(`/api/shipping/create-label/${orderId}`, {
+        method: 'POST',
+      });
+
+      if (data.labelBase64) {
+        const byteCharacters = atob(data.labelBase64);
+        const byteNumbers = new Array(byteCharacters.length);
+        for (let i = 0; i < byteCharacters.length; i++) {
+          byteNumbers[i] = byteCharacters.charCodeAt(i);
+        }
+        const blob = new Blob([new Uint8Array(byteNumbers)], { type: 'application/pdf' });
+        const blobUrl = URL.createObjectURL(blob);
+        window.open(blobUrl, '_blank', 'noopener,noreferrer');
+      } else if (data.labelUrl) {
+        window.open(data.labelUrl, '_blank', 'noopener,noreferrer');
+      }
+
+      loadOrders();
+      if (selectedOrder?.id === orderId) {
+        openDetail(orderId);
+      }
+    } catch (err: any) {
+      alert(err.message || 'No se pudo generar la etiqueta de Zipnova.');
+    } finally {
+      setGeneratingLabelId(null);
     }
   };
 
@@ -169,8 +171,26 @@ export function AdminOrdersTab() {
                       onClick={() => openDetail(o.id)}
                       className="px-3 py-1.5 text-xs font-medium bg-white border border-slate-300 hover:bg-slate-50 rounded-lg cursor-pointer"
                     >
-                      Ver Etiqueta / Detalle
+                      Ver Detalle
                     </button>
+
+                    {o.status === 'Approved' && (
+                      <>
+                        <button
+                          disabled={generatingLabelId === o.id}
+                          onClick={() => handleGenerateZipnovaLabel(o.id)}
+                          className="px-3 py-1.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white rounded-lg cursor-pointer"
+                        >
+                          {generatingLabelId === o.id ? 'Generando...' : '🏷️ Etiqueta Zipnova'}
+                        </button>
+                        <button
+                          onClick={() => changeStatus(o.id, 'Shipped')}
+                          className="px-3 py-1.5 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg cursor-pointer"
+                        >
+                          Despachar manual
+                        </button>
+                      </>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -253,6 +273,13 @@ export function AdminOrdersTab() {
 
             <div className="pt-3 border-t border-slate-100 flex flex-wrap gap-2">
               <button
+                disabled={generatingLabelId === selectedOrder.id}
+                onClick={() => handleGenerateZipnovaLabel(selectedOrder.id)}
+                className="px-3 py-2 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white rounded-xl cursor-pointer"
+              >
+                {generatingLabelId === selectedOrder.id ? 'Generando PDF...' : '🏷️ Etiqueta Zipnova'}
+              </button>
+              <button
                 onClick={() => changeStatus(selectedOrder.id, 'Preparing')}
                 className="px-3 py-2 text-xs font-semibold bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-xl cursor-pointer"
               >
@@ -262,7 +289,7 @@ export function AdminOrdersTab() {
                 onClick={() => changeStatus(selectedOrder.id, 'Shipped')}
                 className="px-3 py-2 text-xs font-semibold bg-sky-600 hover:bg-sky-700 text-white rounded-xl cursor-pointer"
               >
-                Marcar Despachado
+                Despachado
               </button>
               <button
                 onClick={() => changeStatus(selectedOrder.id, 'Delivered')}
@@ -274,29 +301,8 @@ export function AdminOrdersTab() {
                 onClick={() => changeStatus(selectedOrder.id, 'Cancelled')}
                 className="px-3 py-2 text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-xl ml-auto cursor-pointer"
               >
-                Cancelar (devuelve stock)
+                Cancelar
               </button>
-
-              <span>{selectedOrder.status}</span>
-              <span>{selectedOrder.status === 'Approved'}</span>
-              
-              {selectedOrder.status === 'Approved' && (
-                <button
-                  onClick={() => changeStatus(selectedOrder.id, 'Shipped')}
-                  className="px-3 py-1.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg cursor-pointer"
-                >
-                  Despachar
-                </button>
-              )}
-              {selectedOrder.status === 'Approved' && (
-                <button
-                  disabled={generatingLabelId === selectedOrder.id}
-                  onClick={() => handleGenerateZipnovaLabel(selectedOrder.id)}
-                  className="px-3 py-1.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white rounded-lg cursor-pointer"
-                >
-                  {generatingLabelId === selectedOrder.id ? 'Generando...' : '🏷️ Etiqueta Zipnova'}
-                </button>
-              )}
             </div>
           </div>
         </div>
@@ -304,3 +310,4 @@ export function AdminOrdersTab() {
     </div>
   );
 }
+
